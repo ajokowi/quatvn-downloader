@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuatVN Downloader - Download Video QuatVN.lol</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --surface2: #252542;
+      --primary: #f25f4c;
+      --primary-hover: #ff7a6a;
+      --text: #e8e8f0;
+      --text-dim: #9090b0;
+      --border: #2a2a45;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      padding: 40px 0 30px;
+    }
+    header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #f25f4c, #ff9a8b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p {
+      color: var(--text-dim);
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    /* Input form */
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin: 0 auto;
+      max-width: 650px;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 14px 18px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-box input:focus {
+      border-color: var(--primary);
+    }
+    .search-box input::placeholder { color: var(--text-dim); }
+    .search-box button {
+      padding: 14px 28px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .search-box button:hover { background: var(--primary-hover); }
+    .search-box button:active { transform: scale(0.97); }
+    .search-box button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .example-links {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .example-links a {
+      color: var(--primary);
+      text-decoration: none;
+      margin: 0 4px;
+    }
+    .example-links a:hover { text-decoration: underline; }
+
+    /* Error */
+    .error-box {
+      background: #2d1515;
+      border: 1px solid #5a2020;
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-top: 20px;
+      color: #ff6b6b;
+      font-size: 14px;
+      display: none;
+    }
+
+    /* Loading */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px 0;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { color: var(--text-dim); font-size: 14px; }
+
+    /* Result card */
+    .result-card {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-top: 24px;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .result-thumb {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      display: block;
+      background: var(--surface2);
+    }
+
+    .result-body {
+      padding: 20px;
+    }
+    .result-body h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+    .result-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .result-meta span {
+      background: var(--surface2);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .result-meta .cat { color: var(--primary); font-weight: 600; }
+
+    .result-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+    .result-info .label { color: var(--text-dim); }
+    .result-info .value { color: var(--text); word-break: break-all; }
+
+    .video-sources {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      margin-top: 4px;
+    }
+    .video-sources h3 {
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+    .source-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface2);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .source-item .url-text {
+      font-size: 12px;
+      color: var(--text-dim);
+      word-break: break-all;
+      flex: 1;
+      min-width: 0;
+    }
+    .source-item .btn-download {
+      padding: 8px 18px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .source-item .btn-download:hover { background: var(--primary-hover); }
+    .source-item .btn-copy {
+      padding: 8px 12px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .source-item .btn-copy:hover { background: var(--surface2); }
+
+    /* Preview video */
+    .video-preview {
+      margin-top: 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+    .video-preview h3 {
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+    .video-preview video {
+      width: 100%;
+      border-radius: var(--radius-sm);
+      background: #000;
+    }
+
+    /* Popular section */
+    .popular-section {
+      margin-top: 40px;
+    }
+    .popular-section h2 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .popular-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .popular-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .popular-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+    .popular-card img {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      display: block;
+    }
+    .popular-card .info {
+      padding: 8px 10px 10px;
+    }
+    .popular-card .info .p-title {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .popular-card .info .p-cat {
+      font-size: 11px;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 30px 0 10px;
+      color: var(--text-dim);
+      font-size: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .container { padding: 12px 12px 40px; }
+      header { padding: 24px 0 20px; }
+      header h1 { font-size: 22px; }
+      .search-box { flex-direction: column; }
+      .search-box button { width: 100%; }
+      .result-info { grid-template-columns: 1fr; }
+      .popular-grid { grid-template-columns: repeat(2, 1fr); }
+      .source-item { flex-direction: column; align-items: stretch; }
+      .source-item .btn-download { text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⬇ QuatVN Downloader</h1>
+      <p>Download video dari QuatVN.lol — gratis, cepat, tanpa ribet</p>
+    </header>
+
+    <!-- Search -->
+    <form id="searchForm" class="search-box" autocomplete="off">
+      <input 
+        type="url" 
+        id="urlInput" 
+        placeholder="https://quatvn.lol/china-26202/" 
+        required
+      >
+      <button type="submit" id="searchBtn">🔍 Cari & Download</button>
+    </form>
+    <div class="example-links">
+      Contoh: 
+      <a href="#" data-url="https://quatvn.lol/china-26202/">china-26202</a>
+      <a href="#" data-url="https://quatvn.lol/vietnam-26362/">vietnam-26362</a>
+      <a href="#" data-url="https://quatvn.lol/japan-26310/">japan-26310</a>
+    </div>
+
+    <!-- Error -->
+    <div id="errorBox" class="error-box"></div>
+
+    <!-- Loading -->
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <p>Mengambil data video...</p>
+    </div>
+
+    <!-- Result -->
+    <div id="resultCard" class="result-card">
+      <img id="resultThumb" class="result-thumb" src="" alt="Thumbnail">
+      <div class="result-body">
+        <h2 id="resultTitle"></h2>
+        <div class="result-meta" id="resultMeta"></div>
+
+        <div class="result-info" id="resultInfo"></div>
+
+        <div class="video-preview" id="videoPreview">
+          <h3>🎬 Preview</h3>
+          <video id="previewPlayer" controls preload="metadata"></video>
+        </div>
+
+        <div class="video-sources" id="videoSources">
+          <h3>📥 Download</h3>
+          <div id="sourceList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Popular -->
+    <div class="popular-section" id="popularSection">
+      <h2>🔥 Video Lainnya</h2>
+      <div class="popular-grid" id="popularGrid"></div>
+    </div>
+
+    <footer>
+      QuatVN Downloader — tool independen, tidak terafiliasi dengan QuatVN.lol
+    </footer>
+  </div>
+
+  <script>
+    const searchForm = document.getElementById('searchForm');
+    const urlInput = document.getElementById('urlInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const errorBox = document.getElementById('errorBox');
+    const loading = document.getElementById('loading');
+    const resultCard = document.getElementById('resultCard');
+    const resultThumb = document.getElementById('resultThumb');
+    const resultTitle = document.getElementById('resultTitle');
+    const resultMeta = document.getElementById('resultMeta');
+    const resultInfo = document.getElementById('resultInfo');
+    const sourceList = document.getElementById('sourceList');
+    const previewPlayer = document.getElementById('previewPlayer');
+    const videoPreview = document.getElementById('videoPreview');
+    const popularGrid = document.getElementById('popularGrid');
+
+    // Load popular on page load
+    document.addEventListener('DOMContentLoaded', loadPopular);
+
+    // Example links
+    document.querySelectorAll('.example-links a').forEach(a => {
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        urlInput.value = a.dataset.url;
+        searchForm.dispatchEvent(new Event('submit'));
+      });
+    });
+
+    // Form submit
+    searchForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = urlInput.value.trim();
+      if (!url) return;
+      await scrapeVideo(url);
+    });
+
+    async function scrapeVideo(url) {
+      // Reset UI
+      hideError();
+      resultCard.style.display = 'none';
+      loading.style.display = 'block';
+      searchBtn.disabled = true;
+      searchBtn.textContent = '⏳ Memproses...';
+
+      try {
+        const res = await fetch('/api/scrape', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          showError(data.error || 'Gagal mengambil data');
+          return;
+        }
+
+        showResult(data);
+      } catch (err) {
+        showError('Network error: ' + err.message);
+      } finally {
+        loading.style.display = 'none';
+        searchBtn.disabled = false;
+        searchBtn.textContent = '🔍 Cari & Download';
+      }
+    }
+
+    function showResult(data) {
+      // Thumbnail
+      resultThumb.src = data.thumbnail || '';
+      resultThumb.alt = data.title || '';
+
+      // Title
+      resultTitle.textContent = data.title || `Video #${data.video_id}`;
+
+      // Meta badges
+      resultMeta.innerHTML = '';
+      if (data.category) {
+        const cat = document.createElement('span');
+        cat.className = 'cat';
+        cat.textContent = data.category;
+        resultMeta.appendChild(cat);
+      }
+      if (data.video_id) {
+        const id = document.createElement('span');
+        id.textContent = `#${data.video_id}`;
+        resultMeta.appendChild(id);
+      }
+      if (data.duration) {
+        const dur = document.createElement('span');
+        dur.textContent = data.duration;
+        resultMeta.appendChild(dur);
+      }
+
+      // Info grid
+      resultInfo.innerHTML = '';
+      if (data.video_url) {
+        resultInfo.innerHTML += `<div><div class="label">📹 Video URL</div><div class="value" style="font-size:12px">${data.video_url}</div></div>`;
+      }
+      if (data.published) {
+        const d = new Date(data.published);
+        resultInfo.innerHTML += `<div><div class="label">📅 Tanggal</div><div class="value">${d.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</div></div>`;
+      }
+      if (data.duration_seconds) {
+        const min = Math.floor(data.duration_seconds / 60);
+        const det = data.duration_seconds % 60;
+        resultInfo.innerHTML += `<div><div class="label">⏱ Durasi</div><div class="value">${min}:${det.toString().padStart(2,'0')}</div></div>`;
+      }
+
+      // Preview video
+      if (data.video_url) {
+        videoPreview.style.display = 'block';
+        previewPlayer.src = data.video_url;
+      } else {
+        videoPreview.style.display = 'none';
+      }
+
+      // Download sources
+      sourceList.innerHTML = '';
+      if (data.sources && data.sources.length > 0) {
+        data.sources.forEach((src, i) => {
+          const item = document.createElement('div');
+          item.className = 'source-item';
+
+          const urlText = document.createElement('span');
+          urlText.className = 'url-text';
+          urlText.textContent = src.url;
+
+          const actions = document.createElement('div');
+          actions.style.cssText = 'display:flex;gap:6px;';
+
+          // Copy button
+          const copyBtn = document.createElement('button');
+          copyBtn.className = 'btn-copy';
+          copyBtn.textContent = '📋 Copy';
+          copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(src.url).then(() => {
+              copyBtn.textContent = '✅ Copied!';
+              setTimeout(() => { copyBtn.textContent = '📋 Copy'; }, 2000);
+            });
+          });
+          actions.appendChild(copyBtn);
+
+          // Direct download (new tab)
+          const dlBtn = document.createElement('a');
+          dlBtn.className = 'btn-download';
+          dlBtn.href = `/api/download?url=${encodeURIComponent(data.url)}`;
+          dlBtn.textContent = '⬇ Download';
+          actions.appendChild(dlBtn);
+
+          item.appendChild(urlText);
+          item.appendChild(actions);
+          sourceList.appendChild(item);
+        });
+      }
+
+      resultCard.style.display = 'block';
+      resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function showError(msg) {
+      errorBox.textContent = '❌ ' + msg;
+      errorBox.style.display = 'block';
+    }
+
+    function hideError() {
+      errorBox.style.display = 'none';
+    }
+
+    async function loadPopular() {
+      try {
+        const res = await fetch('/api/popular');
+        const data = await res.json();
+        if (!data.success || !data.data) return;
+
+        popularGrid.innerHTML = '';
+        data.data.slice(0, 10).forEach(video => {
+          const card = document.createElement('div');
+          card.className = 'popular-card';
+          card.innerHTML = `
+            <img src="${video.thumbnail || ''}" alt="${video.title || ''}" loading="lazy">
+            <div class="info">
+              <div class="p-title">${video.title || 'Video #' + video.video_id}</div>
+              <div class="p-cat">${video.category || ''}</div>
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            urlInput.value = video.url;
+            searchForm.dispatchEvent(new Event('submit'));
+          });
+          popularGrid.appendChild(card);
+        });
+      } catch (err) {
+        // Silently fail for popular section
+      }
+    }
+  </script>
+</body>
+</html>
